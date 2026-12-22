@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>احجز ترابيزة، مَهَل</title>
+<meta name="description" content="اختار اليوم والميعاد والترابيزة اللي تعجبك من خريطة المكان.">
+<meta name="theme-color" content="#D3E0E4">
+<meta property="og:title" content="احجز ترابيزة، مَهَل">
+<meta property="og:description" content="اختار اليوم والميعاد والترابيزة اللي تعجبك من خريطة المكان.">
+<meta property="og:image" content="assets/img/arches.webp">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/reem-kufi-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/readex-pro-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){var m=null;try{m=JSON.parse(localStorage.getItem('mahal.motion'))}catch(e){}var q=/[?&]motion=(on|off)/.exec(location.search);if(q){m=q[1];try{localStorage.setItem('mahal.motion',JSON.stringify(m))}catch(e){}}if(m==='on'||(m!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('motion');['pageswap','pagereveal'].forEach(function(n){addEventListener(n,function(e){var t=e.viewTransition;if(t){t.ready.catch(function(){});t.finished.catch(function(){});t.updateCallbackDone.catch(function(){})}})})})()</script>
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="reserve">
+<main id="main" class="page">
+  <div class="page-head"><h1>احجز ترابيزتك</h1><p class="lede">اختار الميعاد، وبعدها شاور على الترابيزة في خريطة المكان.</p></div>
+  <div id="mine"></div>
+  <form class="rsv" id="rsv" novalidate>
+    <div class="rsv-a">
+      <fieldset><legend>اليوم</legend><div class="days" id="days" data-lenis-prevent-wheel></div></fieldset>
+      <fieldset><legend>كام شخص؟</legend><div id="guests"></div></fieldset>
+      <fieldset><legend>الساعة</legend><div class="chips" id="slots"></div></fieldset>
+      <div class="two"><label class="field"><span>اسمك</span><input name="name" autocomplete="name" required><em></em></label><label class="field"><span>موبايلك</span><input name="phone" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx" required><em></em></label></div>
+    </div>
+    <div class="rsv-b">
+      <div class="plan" id="plan" role="group" aria-label="خريطة الترابيزات"></div>
+      <div class="legend"><span><i class="l-free"></i>فاضية</span><span><i class="l-pick"></i>اختيارك</span><span><i class="l-busy"></i>محجوزة أو مقاسها مش مناسب</span></div>
+      <div class="rsv-sum"><p id="rsvSum" aria-live="polite"></p><button class="btn btn-ink" type="submit">أكّد الحجز</button></div>
+    </div>
+  </form>
+  <dialog class="ticket" id="ticket" aria-labelledby="tk-h"></dialog>
+</main>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/lenis.min.js"></script>
+<script src="js/reserve.js"></script>
+<script src="js/motion.js"></script>
+</body>
+</html>
