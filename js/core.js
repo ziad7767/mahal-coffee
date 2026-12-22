@@ -39,7 +39,7 @@
   const cart = {
     lines: store.get('cart', []).filter(l => window.item(l.id)),
     unit: l => { const it = item(l.id); return it.price + picked(it, l.opts).reduce((s, x) => s + x.o.add, 0); },
-    desc: l => picked(item(l.id), l.opts).map(x => x.g.id === 'warm' ? (x.o.id === 'yes' ? 'متسخّن' : 'من غير تسخين') : x.g.id === 'spice' && x.o.id === 'plain' ? '' : x.g.id === 'milk' ? 'لبن ' + x.o.label : x.o.label).filter(Boolean).join('، '),
+    desc: l => picked(item(l.id), l.opts).map(x => x.o.id === 'none' && x.g.id !== 'sweet' ? '' : x.g.id === 'warm' ? (x.o.id === 'yes' ? 'متسخّن' : 'من غير تسخين') : x.g.id === 'spice' && x.o.id === 'plain' ? '' : x.g.id === 'milk' ? 'لبن ' + x.o.label : x.o.label).filter(Boolean).join('، '),
     count: () => cart.lines.reduce((s, l) => s + l.qty, 0),
     total: () => cart.lines.reduce((s, l) => s + l.qty * cart.unit(l), 0),
     add(id, opts, qty = 1, note = '') {
@@ -66,7 +66,7 @@
 
   /* ---------- الهيكل ---------- */
   const page = document.body.dataset.page;
-  const nav = [['index.html', 'الرئيسية', 'home'], ['menu.html', 'المنيو', 'menu'], ['reserve.html', 'احجز ترابيزة', 'reserve'], ['order.html', 'طلباتي', 'order']];
+  const nav = [['index.html', 'الرئيسية', 'home'], ['menu.html', 'المنيو', 'menu'], ['mix.html', 'اعمل كوبايتك', 'mix'], ['reserve.html', 'احجز ترابيزة', 'reserve'], ['order.html', 'طلباتي', 'order']];
   const links = nav.map(([h, t, p]) => `<a href="${h}"${p === page ? ' aria-current="page"' : ''}>${t}</a>`).join('');
 
   document.body.insertAdjacentHTML('afterbegin', `
@@ -157,12 +157,20 @@
   function quickAdd(ids, from) {
     ids.forEach(id => cart.add(id));
     fly(from, item(ids[0]).img);
-    toast(ids.length > 1 ? `اتضاف ${ids.map(i => item(i).name).join(' و')}` : `اتضاف ${item(ids[0]).name}`, 'شوف السلة');
+    navigator.vibrate?.(8); toast(ids.length > 1 ? `اتضاف ${ids.map(i => item(i).name).join(' و')}` : `اتضاف ${item(ids[0]).name}`, 'شوف السلة');
   }
 
   /* ---------- نافذة المنتج ---------- */
   let cur;
-  function openItem(id) {
+  // الصورة تكبر من مكانها في الصفحة لحد نافذة المنتج
+  function openItem(id, from) {
+    const r = from?.getBoundingClientRect();
+    if (!motion || !document.startViewTransition || !r?.width || r.bottom < 80 || r.top > innerHeight - 40) return showItem(id);
+    const H = document.documentElement; H.classList.add('vt'); from.style.viewTransitionName = 'pic';
+    const t = document.startViewTransition(async () => { from.style.viewTransitionName = ''; showItem(id); const im = $('.sheet-img'); im.style.viewTransitionName = 'pic'; try { await im.decode(); } catch { /* هتظهر لما تحمّل */ } });
+    t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { H.classList.remove('vt'); const im = $('.sheet-img'); if (im) im.style.viewTransitionName = ''; });
+  }
+  function showItem(id) {
     const it = item(id); if (!it) return;
     cur = { it, opts: defaults(it), qty: 1 };
     const d = $('#sheet');
@@ -180,6 +188,24 @@
     paint(); openDialog(d); d.scrollTop = 0;
   }
 
+  /* الموبايل: اسحب النافذة لتحت عشان تقفلها */
+  {
+    const d = $('#sheet'); let y0 = null, t0, dy = 0;
+    d.addEventListener('pointerdown', e => { if (innerWidth < 700 && e.target.matches('.sheet-img')) { y0 = e.clientY; t0 = performance.now(); dy = 0; e.target.setPointerCapture(e.pointerId); d.style.transition = 'none'; } });
+    d.addEventListener('pointermove', e => { if (y0 === null) return; dy = e.clientY - y0; d.style.transform = `translateY(${dy > 0 ? dy : dy * .12}px)`; });
+    const up = () => { if (y0 === null) return; const v = dy / (performance.now() - t0); y0 = null; void d.offsetWidth; d.style.transition = ''; if (dy > 120 || (dy > 24 && v > .55)) closeDialog(d); d.style.transform = ''; };
+    d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+  }
+  /* المنيو على الموبايل: السلة دايماً تحت إيدك */
+  if (page === 'menu') {
+    document.body.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-ink cbar off" data-open-cart><span></span><b></b></button>');
+    const paint = () => { const n = cart.count(), b = $('.cbar'); b.classList.toggle('off', !n); document.body.classList.toggle('cbar-on', !!n); if (n) { $('span', b).textContent = `شوف السلة (${ar(n)})`; $('b', b).textContent = money(cart.total()); } };
+    listeners.push(paint); paint();
+  }
+
+  // الصور اللي بتحمّل متأخر تظهر بتلاشي بدل ما تنط
+  document.addEventListener('load', e => { if (e.target.matches?.('main img[loading=lazy]')) e.target.animate([{ opacity: 0 }, {}], { duration: 500, easing: 'ease-out' }); }, true);
+
   /* ---------- أحداث عامة ---------- */
   const burger = $('.burger'), mnav = $('#mnav');
   const setNav = o => { burger.setAttribute('aria-expanded', o); mnav.inert = !o; document.documentElement.classList.toggle('nav-open', o); o ? window.lenis?.stop() : window.lenis?.start(); };
@@ -194,30 +220,31 @@
     else if (t.matches('[data-q]')) cart.qty(t.closest('[data-key]').dataset.key, +t.dataset.q);
     else if (t.matches('[data-empty]')) { const old = cart.lines; cart.clear(); toast('السلة فضيت', 'رجّعها', () => { cart.lines = old; cart.save(); $('#cart').open && $('#cart [data-close]').focus(); }); $('#cart [data-close]').focus(); }
     else if (t.matches('[data-add]')) quickAdd(t.dataset.add.split(','), t.closest('[data-card]')?.querySelector('img') || t);
-    else if (t.matches('[data-item]')) { e.preventDefault(); openItem(t.dataset.item); }
+    else if (t.matches('[data-item]')) { e.preventDefault(); openItem(t.dataset.item, t.closest('[data-card]')?.querySelector('.card-img,.bean-img,.mood-arch')); }
     else if (t.matches('[data-top]')) window.lenis ? lenis.scrollTo(0, { duration: 1.6 }) : scrollTo({ top: 0, behavior: motion ? 'smooth' : 'auto' });
     else if (t.matches('[data-motion]')) { store.set('motion', motion ? 'off' : 'on'); location.reload(); }
     else if (t.matches('[data-motion-no]')) { store.set('motion', 'off'); $('.ask').remove(); }
   });
 
   // الجهاز طالب تقليل الحركة: نحترمه، ونسيب الاختيار للزائر
-  if (!motion && store.get('motion', null) === null) {
-    document.body.insertAdjacentHTML('beforeend', `<aside class="ask" aria-label="حركة الموقع"><p>الحركة متوقفة عشان إعدادات جهازك.</p><button type="button" class="btn btn-sm btn-ink" data-motion>شغّل الحركة</button><button type="button" class="linkish" data-motion-no>سيبها كده</button></aside>`);
+  if (page === 'home' && !motion && store.get('motion', null) === null) {
+    document.body.insertAdjacentHTML('beforeend', `<aside class="ask" aria-label="حركة الموقع"><p>ده الوضع الهادي، زي إعدادات جهازك.</p><button type="button" class="btn btn-sm btn-ink" data-motion>شغّل الحركة</button><button type="button" class="linkish" data-motion-no>خليه هادي</button></aside>`);
   }
 
   // الهيدر: يستخبى وانت نازل ويرجع وانت طالع
-  let last = scrollY; const head = $('#head');
-  addEventListener('scroll', () => { const y = scrollY; head.classList.toggle('stuck', y > 40); if (Math.abs(y - last) > 6) { head.classList.toggle('up', y > last && y > 240 && !head.contains(document.activeElement)); last = y; } }, { passive: true });
+  let last = scrollY; const head = $('#head'), bar = $('.logo i'), meta = $('meta[name="theme-color"]');
+  const setTone = s => { head.dataset.tone = s.dataset.tone; const bg = getComputedStyle(s).backgroundColor; meta.content = /, 0\)$/.test(bg) ? '#F2F5F4' : bg; };
+  addEventListener('scroll', () => { const y = scrollY; head.classList.toggle('stuck', y > 40); if (motion) bar.style.setProperty('--k', .45 + .75 * Math.min(1, y / Math.max(1, document.documentElement.scrollHeight - innerHeight)) + 'em'); if (Math.abs(y - last) > 6) { head.classList.toggle('up', y > last && y > 240 && !head.contains(document.activeElement)); last = y; } }, { passive: true });
   head.addEventListener('focusin', () => head.classList.remove('up'));
   // لون الهيدر حسب القسم اللي تحته
   const tones = $$('[data-tone]');
   if (tones.length) {
-    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) head.dataset.tone = x.target.dataset.tone; }), { rootMargin: '-40px 0px -94% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) setTone(x.target); }), { rootMargin: '-40px 0px -94% 0px' });
     tones.forEach(t => io.observe(t));
   }
   addEventListener('storage', e => { if (e.key === 'mahal.cart') { cart.lines = store.get('cart', []); listeners.forEach(f => f()); } });
   addEventListener('pageshow', e => { if (e.persisted) { cart.lines = store.get('cart', []); renderCart(); setNav(false); } });
 
-  window.App = { C, $, $$, ar, money, esc, latin, store, motion, shopNow, clock, openState, cart, defaults, I, logo, openItem, quickAdd, fly, toast, stepper, listeners, head };
+  window.App = { C, $, $$, ar, money, esc, latin, store, motion, shopNow, clock, openState, cart, defaults, I, logo, openItem, quickAdd, fly, toast, stepper, listeners, head, setTone };
   renderCart();
 })();

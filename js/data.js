@@ -9,6 +9,16 @@
   const shots = { id: 'shots', label: 'الشوت', type: 'one', options: [{ id: 's', label: 'سنجل', add: 0 }, { id: 'd', label: 'دوبل', add: 20 }] };
   const grind = { id: 'grind', label: 'الطحنة', type: 'one', options: [{ id: 'whole', label: 'حب صحيح', add: 0 }, { id: 'turk', label: 'تركي', add: 0 }, { id: 'esp', label: 'إسبريسو', add: 0 }, { id: 'filter', label: 'فلتر', add: 0 }] };
 
+  const none = { id: 'none', label: 'من غير', add: 0 };
+  const mix = [
+    { id: 'base', label: 'الأساس', type: 'one', options: [{ id: 'esp', label: 'إسبريسو دوبل', add: 0 }, { id: 'cold', label: 'كولد برو', add: 10 }, { id: 'matcha', label: 'ماتشا', add: 15 }, { id: 'kark', label: 'كركديه', add: 0 }] },
+    { id: 'temp', label: 'سخن ولا ساقع؟', type: 'one', options: [{ id: 'ice', label: 'تلج عادي', add: 0 }, { id: 'more', label: 'تلج كتير', add: 0 }, { id: 'hot', label: 'سخن', add: 0 }] },
+    { id: 'milk2', label: 'اللبن', type: 'one', options: [none, { id: 'full', label: 'كامل الدسم', add: 15 }, { id: 'oat', label: 'لبن شوفان', add: 30 }, { id: 'almond', label: 'لبن لوز', add: 30 }, { id: 'cond', label: 'مكثف محلّى', add: 20 }] },
+    { id: 'syr', label: 'النكهة', type: 'one', options: [none, { id: 'van', label: 'فانيليا', add: 15 }, { id: 'car', label: 'كراميل', add: 15 }, { id: 'honey', label: 'عسل', add: 15 }, { id: 'rose', label: 'ورد', add: 15 }] },
+    { id: 'top', label: 'الوش', type: 'one', options: [none, { id: 'foam', label: 'رغوة', add: 10 }, { id: 'cream', label: 'كريمة', add: 20 }] },
+    { id: 'size', label: 'الحجم', type: 'one', options: [{ id: 'reg', label: 'عادي', add: 0 }, { id: 'lg', label: 'كبير', add: 20 }] }
+  ];
+
   window.CATS = [
     { id: 'hot', name: 'سخن', note: 'بيتقدم في فنجانه، وعلى مهله.' },
     { id: 'cold', name: 'ساقع', note: 'للأيام اللي الشمس فيها مش مستنية حد.' },
@@ -35,6 +45,7 @@
     { id: 'bag-morning', cat: 'beans', name: 'بُن الصبح', price: 340, note: 'تحميص فاتح. ياسمين، مشمش، شاي أسود.', opts: [grind] },
     { id: 'bag-afternoon', cat: 'beans', name: 'بُن العصاري', price: 320, note: 'تحميص وسط. كراميل، بندق، برتقان.', opts: [grind] },
     { id: 'bag-night', cat: 'beans', name: 'بُن الليل', price: 330, note: 'تحميص غامق. كاكاو، قرفة، عسل أسود.', opts: [grind] }
-  ].map(i => ({ ...i, img: `assets/img/${i.id}.webp` }));
+    ,{ id: 'mix', cat: 'mix', name: 'كوبايتك', price: 65, note: 'على مزاجك بالظبط.', opts: mix }
+  ].map(i => ({ ...i, img: `assets/img/${i.id}.${i.id === 'mix' ? 'svg' : 'webp'}` }));
   window.item = id => ITEMS.find(i => i.id === id);
 })();
